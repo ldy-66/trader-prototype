@@ -76,8 +76,8 @@ let state = {
   noApproval: false,
   manualOrder: false,
   selectedOrder: 0,
-  orderAttributeDraft: "",
-  orderAttributeFilter: "",
+  orderFilterDraft: {},
+  orderFilters: {},
   modal: null,
   approvalTab: "待审批事项",
   selectedApproval: 0,
@@ -231,9 +231,11 @@ function renderPendingTaskReminder() {
   const first = tasks[0];
   const row = first.orderRef;
   const extra = tasks.length > 1 ? `，另有 ${tasks.length - 1} 笔` : "";
-  pendingTaskReminder.innerHTML = `<div class="pending-task-card"><span class="pending-task-icon">i</span><span class="pending-task-copy"><span class="pending-task-title">HighTouch 待确认订单${tasks.length > 1 ? `（${tasks.length}）` : ""}</span><span class="pending-task-summary">${row[3]} · ${row[5]} · ${row[0]}${extra}</span></span><button class="pending-task-action" data-open-pending-order type="button">前往处理</button></div>`;
-  pendingTaskReminder.querySelector("[data-open-pending-order]").addEventListener("click", () =>
-    goToTraderOrder(first));
+  pendingTaskReminder.innerHTML = `<div class="pending-task-card"><span class="pending-task-icon">i</span><span class="pending-task-copy"><span class="pending-task-title">HighTouch 待确认订单${tasks.length > 1 ? `（${tasks.length}）` : ""}</span><span class="pending-task-summary">${row[3]} · ${row[5]} · ${row[0]}${extra}</span></span><a class="pending-task-action" href="#trader-order-list" data-open-pending-order>前往处理</a></div>`;
+  pendingTaskReminder.querySelector("[data-open-pending-order]").addEventListener("click", event => {
+    event.preventDefault();
+    openHighTouchPendingOrders(first);
+  });
 }
 
 function currentPendingMessages() {
@@ -333,11 +335,25 @@ function traderOrderAction(item) {
 }
 
 function goToTraderOrder(item) {
+  if (MessageCenter.needsHandling(item || {})) return openHighTouchPendingOrders(item);
+  return openTraderOrderList(item, {});
+}
+
+function openHighTouchPendingOrders(item) {
+  if (!MessageCenter.needsHandling(item) || !orderRows.includes(item.orderRef)) {
+    renderPendingTaskReminder();
+    notify("该订单已不在待确认状态");
+    return false;
+  }
+  return openTraderOrderList(item, {mode:"HighTouch", status:"待确认"});
+}
+
+function openTraderOrderList(item, filters) {
   const index = orderRows.indexOf(item?.orderRef);
   if (index < 0) { notify("找不到关联订单"); return false; }
   state.notificationOpen = false;
-  state.orderAttributeFilter = "";
-  state.orderAttributeDraft = "";
+  state.orderFilters = {...filters};
+  state.orderFilterDraft = {...filters};
   state.view = "orders";
   state.tradePage = "证券交易";
   state.selectedOrder = index;
@@ -434,17 +450,42 @@ function tradeSidePanel() {
   return `<aside class="side-column">${quotePanel()}${orderForm()}</aside>`;
 }
 
-function ordersView() {
-  const visibleRows = orderRows
+function filteredOrderRows() {
+  const {mode, status, attribute} = state.orderFilters;
+  return orderRows
     .map((row, index) => ({ row, index }))
-    .filter(({ row }) => !state.orderAttributeFilter || row[9] === state.orderAttributeFilter);
+    .filter(({row}) => (!mode || row[6] === mode)
+      && (!status || row[1] === status) && (!attribute || row[9] === attribute));
+}
+
+function selectFilteredOrder(preferred) {
+  const matchingRows = filteredOrderRows();
+  state.selectedOrder = matchingRows.some(({index}) => index === preferred) ? preferred : matchingRows[0]?.index ?? -1;
+  return matchingRows.length;
+}
+
+function orderFilterSelect(field, label, values) {
+  const current = state.orderFilterDraft[field] || "";
+  const attributeStyle = field === "attribute";
+  return `<select class="select-field${attributeStyle ? " order-attribute-filter" : ""}" ${attributeStyle ? 'id="orderAttributeFilter"' : ""} data-order-filter-field="${field}" aria-label="${label}">${[
+    ["",label], ...values.map(value => [value,value]),
+  ].map(([value,text]) => `<option value="${value}" ${current === value ? "selected" : ""}>${text}</option>`).join("")}</select>`;
+}
+
+function ordersView() {
+  const visibleRows = filteredOrderRows();
+  const statuses = [...new Set(["待确认", ...orderRows.map(row => row[1])])];
   return `<section class="view with-trade-panel orders-view">
     <div class="main-column">
-      <section class="panel orders-panel">
+      <section class="panel orders-panel" id="trader-order-list">
         <div class="panel-title">委托列表</div>
         <div class="toolbar orders-toolbar">
-          <select class="select-field"><option>交易对手名称</option></select><select class="select-field"><option>资金账号名称</option></select><select class="select-field"><option>标的代码</option></select><select class="select-field"><option>订单模式</option><option>ALL</option><option>HighTouch</option><option>LowTouch</option></select>
-          <select class="select-field"><option>订单状态</option></select><select class="select-field order-attribute-filter" id="orderAttributeFilter" aria-label="委托属性"><option value="" ${state.orderAttributeDraft === "" ? "selected" : ""}>委托属性</option><option value="手工委托" ${state.orderAttributeDraft === "手工委托" ? "selected" : ""}>手工委托</option></select><button class="btn ghost">展开⌄</button><span class="tiny-icon">♟</span><span class="tiny-icon">▣</span><button class="btn primary" data-order-filter>筛选</button>
+          <select class="select-field"><option>交易对手名称</option></select><select class="select-field"><option>资金账号名称</option></select><select class="select-field"><option>标的代码</option></select>
+          ${orderFilterSelect("mode","订单模式",["ALL","HighTouch","LowTouch"])}
+          ${orderFilterSelect("status","订单状态",statuses)}
+          ${orderFilterSelect("attribute","委托属性",["手工委托"])}
+          <button class="btn ghost">展开⌄</button><span class="tiny-icon">♟</span><span class="tiny-icon">▣</span><button class="btn primary" data-order-filter>筛选</button>
+          ${Object.values(state.orderFilters).some(Boolean) ? '<button class="btn ghost" data-clear-order-filters>清除筛选</button>' : ""}
           <div class="orders-actions"><button class="btn muted">撤单</button><button class="btn danger">全撤</button><button class="btn primary">批量下单</button></div>
         </div>
         <div class="table-wrap"><table class="data-table"><colgroup><col style="width:45px"><col style="width:75px"><col style="width:90px"><col style="width:80px"><col style="width:80px"><col style="width:95px"><col style="width:145px"><col style="width:155px"><col style="width:110px"><col style="width:95px"><col style="width:85px"><col style="width:90px"><col style="width:110px"></colgroup>
@@ -841,15 +882,30 @@ function bindInteractions() {
   document.querySelector("#rejectApproval")?.addEventListener("click", () => { approvalRows[state.selectedApproval][5]="审批拒绝"; state.approvalTab="已审批事项"; render(); notify("审批已拒绝并保留审批记录"); });
   document.querySelector("#approvalDetail")?.addEventListener("click", () => notify("已展示委托详情、审批节点及审批前后数据（原型）"));
   document.querySelectorAll("[data-order-row]").forEach(row => row.addEventListener("click", () => { state.selectedOrder=Number(row.dataset.orderRow); render(); }));
-  document.querySelector("#orderAttributeFilter")?.addEventListener("change", event => { state.orderAttributeDraft=event.target.value; });
-  document.querySelector("[data-order-filter]")?.addEventListener("click", () => {
-    state.orderAttributeFilter=state.orderAttributeDraft;
-    const matchingIndexes=orderRows.map((row,index)=>({row,index})).filter(({row})=>!state.orderAttributeFilter||row[9]===state.orderAttributeFilter).map(({index})=>index);
-    if (!matchingIndexes.includes(state.selectedOrder)) state.selectedOrder=matchingIndexes[0] ?? -1;
-    render();
-    notify(`筛选完成，共 ${matchingIndexes.length} 条委托`);
+  workspace.querySelectorAll("[data-order-filter-field]").forEach(select => {
+    select.addEventListener("change", () => { state.orderFilterDraft[select.dataset.orderFilterField] = select.value; });
   });
-  document.querySelectorAll("[data-approve-order]").forEach(btn => btn.addEventListener("click", (event) => { event.stopPropagation(); const index=Number(btn.dataset.approveOrder); orderRows[index][1] = "已确认"; state.selectedOrder=index; render(); fullMessages.refresh(); notify("订单已确认，可选择直接下单或拆单"); }));
+  document.querySelector("[data-order-filter]")?.addEventListener("click", () => {
+    state.orderFilters = {...state.orderFilterDraft};
+    const count = selectFilteredOrder(state.selectedOrder);
+    render();
+    notify(`筛选完成，共 ${count} 条委托`);
+  });
+  workspace.querySelector("[data-clear-order-filters]")?.addEventListener("click", () => {
+    state.orderFilters = {};
+    state.orderFilterDraft = {};
+    selectFilteredOrder(state.selectedOrder);
+    render();
+  });
+  document.querySelectorAll("[data-approve-order]").forEach(btn => btn.addEventListener("click", event => {
+    event.stopPropagation();
+    const index = Number(btn.dataset.approveOrder);
+    orderRows[index][1] = "已确认";
+    selectFilteredOrder(index);
+    render();
+    fullMessages.refresh();
+    notify("订单已确认，可选择直接下单或拆单");
+  }));
   document.querySelectorAll("[data-direct-order]").forEach(btn => btn.addEventListener("click", (event) => { event.stopPropagation(); state.modal={type:"direct-order",index:Number(btn.dataset.directOrder)}; render(); }));
   document.querySelectorAll("[data-split-order]").forEach(btn => btn.addEventListener("click", (event) => { event.stopPropagation(); state.modal={type:"split-order",index:Number(btn.dataset.splitOrder)}; render(); }));
   document.querySelectorAll("[data-manual-fill]").forEach(btn => btn.addEventListener("click", () => { const [parent,child]=btn.dataset.manualFill.split(":").map(Number); const row=childOrders[parent]?.[child]; if(!row?.manual) return notify("电子子单已发起撤单演示"); state.modal={type:"manual-fill",index:parent,child}; render(); }));
@@ -887,16 +943,19 @@ function submitTraderOrder() {
     newOrder.submittedAt = new Date().toLocaleTimeString("zh-CN", {hour:"2-digit", minute:"2-digit"});
     newOrder.submittedDate = new Date().toLocaleDateString("sv-SE");
     orderRows.unshift(newOrder);
+    const notice = highTouch ? orderNotice(newOrder) : null;
     noticeChannels.dispatch({
       message: highTouch ? "order.htPending" : undefined,
       dialog: highTouch ? "HT订单确认" : undefined,
       sound: "orderSuccess",
-      addMessage: () => notificationRows.unshift(orderNotice(newOrder)),
-      showDialog: () => NoticeChannels.showPopup("HT下单待确认", orderNotice(newOrder).summary),
+      addMessage: () => notificationRows.unshift(notice),
+      showDialog: () => NoticeChannels.showPopup(notice.title, notice.summary, {
+        href:"#trader-order-list", label:"前往处理", onClick:() => openHighTouchPendingOrders(notice),
+      }),
     });
     state.modal = null;
     state.view = "orders";
-    state.selectedOrder = 0;
+    selectFilteredOrder(0);
     render();
     fullMessages.refresh();
 }

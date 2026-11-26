@@ -189,7 +189,7 @@
     return lastMessageId;
   }
 
-  function showPopup(title, summary) {
+  function showPopup(title, summary, action) {
     const shell = document.querySelector(".app-shell") || document.body;
     shell.querySelector(".business-notice-popup")?.remove();
     const popup = document.createElement("aside");
@@ -206,6 +206,18 @@
     close.setAttribute("aria-label", "关闭提醒");
     close.textContent = "×";
     close.onclick = () => popup.remove();
+    if (action) {
+      const link = document.createElement("a");
+      link.className = "business-notice-link";
+      link.href = action.href;
+      link.textContent = action.label;
+      link.addEventListener("click", event => {
+        event.preventDefault();
+        action.onClick();
+        popup.remove();
+      });
+      text.append(link);
+    }
     popup.append(text, close);
     shell.append(popup);
     setTimeout(() => popup.remove(), 6500);
