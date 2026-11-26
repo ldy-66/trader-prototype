@@ -336,30 +336,28 @@ function traderOrderAction(item) {
 
 function goToTraderOrder(item) {
   if (MessageCenter.needsHandling(item || {})) return openHighTouchPendingOrders(item);
-  return openTraderOrderList(item, {});
+  const order = item?.orderRef;
+  if (!orderRows.includes(order)) { notify("找不到关联订单"); return false; }
+  openTraderOrderList(order, {});
+  return true;
 }
 
 function openHighTouchPendingOrders(item) {
-  if (!MessageCenter.needsHandling(item) || !orderRows.includes(item.orderRef)) {
-    renderPendingTaskReminder();
-    notify("该订单已不在待确认状态");
-    return false;
-  }
-  return openTraderOrderList(item, {mode:"HighTouch", status:"待确认"});
+  const order = MessageCenter.needsHandling(item) && orderRows.includes(item.orderRef) ? item.orderRef : null;
+  openTraderOrderList(order, {mode:"HighTouch", status:"待确认"});
+  if (!order) notify("当前待确认列表中未找到该订单");
+  return true;
 }
 
-function openTraderOrderList(item, filters) {
-  const index = orderRows.indexOf(item?.orderRef);
-  if (index < 0) { notify("找不到关联订单"); return false; }
+function openTraderOrderList(order, filters) {
   state.notificationOpen = false;
   state.orderFilters = {...filters};
   state.orderFilterDraft = {...filters};
   state.view = "orders";
   state.tradePage = "证券交易";
-  state.selectedOrder = index;
+  selectFilteredOrder(orderRows.indexOf(order));
   render();
-  workspace.querySelector(`[data-order-row="${index}"]`)?.scrollIntoView({block:"nearest"});
-  return true;
+  workspace.querySelector(`[data-order-row="${state.selectedOrder}"]`)?.scrollIntoView({block:"nearest"});
 }
 
 function marketView() {
