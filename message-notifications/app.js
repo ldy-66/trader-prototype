@@ -59,17 +59,8 @@ const approvalRows = [
 
 orderRows[0].submittedAt = "10:20";
 const notificationRows = [
-  { id: 10, category: "订单", orderLevel: "母单", event: "待确认", level: "info", icon: "i", title: "HighTouch 母单待确认", summary: "资金账号 DEMO-1001 的 000001.SZ 买入母单等待交易员确认。", body: "HighTouch母单提交后需要交易员确认。请前往委托列表查看并处理；此消息的已读状态不改变订单任务状态。", time: "10:20", unread: true, orderRef: orderRows[0], account: orderRows[0][3], client: "--", mode: orderRows[0][6] },
-  { id: 1, category: "订单", orderLevel: "母单", event: "拒单", level: "danger", icon: "!", title: "母单拒单", summary: "客户 A 的 000001.SZ 母单未通过 OMS 校验。", body: "该母单在进入后续处理前被拒绝，请根据拒单原因处理后再决定是否重新提交。", time: "10:21", unread: true, order: "P-ORD-DEMO-01", parentOrder: "P-ORD-DEMO-01", childOrder: "--", account: "DEMO-1001", client: "客户 A", mode: "HighTouch", rejectStage: "OMS 校验", rejectReason: "委托价格超出当前允许范围" },
-  { id: 2, category: "订单", orderLevel: "子单", event: "拒单", level: "danger", icon: "!", title: "子单拒单", summary: "客户 B 的 600000.SH 子单在柜台报送环节被拒绝。", body: "该子单报送柜台后被拒绝，请检查拒单原因、母单剩余可执行数量及后续路由处理。", time: "10:18", unread: true, order: "C-ORD-DEMO-02", parentOrder: "P-ORD-DEMO-02", childOrder: "C-ORD-DEMO-02", account: "DEMO-1002", client: "客户 B", mode: "LowTouch", rejectStage: "柜台报送", rejectReason: "柜台返回：申报数量不符合要求" },
-  { id: 3, category: "订单", orderLevel: "母单", event: "已提交", level: "success", icon: "✓", title: "母单提交成功", summary: "客户 A 的 000001.SZ 买入母单已提交。", body: "买入母单已成功提交，后续拆单和执行结果可在订单列表中查看。", time: "10:05", unread: true, order: "P-ORD-DEMO-03", parentOrder: "P-ORD-DEMO-03", childOrder: "--", account: "DEMO-1001", client: "客户 A", mode: "HighTouch" },
-  { id: 4, category: "订单", orderLevel: "子单", event: "已成交", level: "success", icon: "✓", title: "子单全部成交", summary: "客户 B 的 600000.SH 子单已全部成交。", body: "该子单已全部成交，成交结果已同步至对应母单、订单查询和成交查询。", time: "09:52", unread: false, order: "C-ORD-DEMO-04", parentOrder: "P-ORD-DEMO-04", childOrder: "C-ORD-DEMO-04", account: "DEMO-1002", client: "客户 B", mode: "LowTouch" },
-  { id: 5, category: "市场", market: "沪深", event: "休市提醒", level: "info", icon: "休", title: "沪深市场休市提醒", summary: "请关注下一休市日的交易与客户委托安排。", body: "沪深市场下一休市日全天暂停交易，请提前安排客户委托；实际日历以交易所发布为准。", time: "09:40", unread: true, closedAt: "下一休市日 全天", resumeAt: "下一交易日 09:30", timezone: "北京时间" },
-  { id: 6, category: "市场", market: "港股", event: "休市提醒", level: "info", icon: "休", title: "港股市场休市提醒", summary: "请关注下一休市日及恢复交易时间。", body: "港股市场下一休市日全天暂停交易，请提前安排客户委托；实际日历以交易所发布为准。", time: "09:35", unread: false, closedAt: "下一休市日 全天", resumeAt: "下一交易日 09:30", timezone: "北京时间" },
-  { id: 7, category: "市场", market: "美股", event: "休市提醒", level: "info", icon: "休", title: "美股市场休市提醒", summary: "请关注当地休市安排与时区差异。", body: "美股市场下一休市日全天暂停交易，请关注当地时区与夏令时变化；实际日历以交易所发布为准。", time: "09:30", unread: false, closedAt: "下一休市日 全天", resumeAt: "下一交易日 09:30", timezone: "市场当地时间" },
-  { id: 8, category: "风控", event: "预警", level: "warning", icon: "!", title: "账户可用购买力较低", summary: "当前可用购买力接近预警阈值，请关注账户资金。", body: "当前账户可用购买力已接近预警阈值。本消息仅用于提醒，不直接改变订单或账户状态。", time: "09:20", unread: false, order: "--", account: "DEMO-1001" },
-  { id: 9, category: "系统", event: "安全", level: "info", icon: "i", title: "新设备登录提醒", summary: "账号于 09:12 在新设备登录。", body: "检测到当前账号在新设备登录。如非本人操作，请及时联系系统管理员。", time: "09:12", unread: false, order: "--", account: "Trader Demo" },
-  ...MessageCenter.examples(true),
+  orderNotice(orderRows[0], 9),
+  ...MessageCenter.examples("Trader"),
 ];
 
 let state = {
@@ -108,6 +99,7 @@ let state = {
   notificationFilter: "全部",
   notificationHandling: "全部",
   notificationSubFilter: "全部",
+  notificationTypeFilter: "全部",
   selectedNotification: null,
   notificationPage: "list",
 };
@@ -150,29 +142,24 @@ notificationLayer.addEventListener("click", event => {
   if (target?.closest("#openFullNotifications")) {
     state.notificationOpen = false;
     renderNotificationCenter();
-    fullMessages.open(state.notificationFilter, state.notificationSubFilter, state.notificationHandling);
-    return;
-  }
-  if (target?.closest("#openAnomalyFeedback")) {
-    state.notificationOpen = false;
-    renderNotificationCenter();
-    fullMessages.open(MessageCenter.archive);
+    fullMessages.open(notificationSelection(), state.notificationHandling);
     return;
   }
   const filterButton = target?.closest("[data-notification-filter]");
   if (filterButton) {
     state.notificationFilter = filterButton.dataset.notificationFilter;
     state.notificationSubFilter = "全部";
+    state.notificationTypeFilter = "全部";
     state.selectedNotification = null;
     state.notificationPage = "list";
     renderNotificationCenter();
     return;
   }
 
-  const subfilterButton = target?.closest("[data-notification-subfilter]");
+  const subfilterButton = target?.closest("[data-notification-subfilter], [data-notification-type]");
   if (subfilterButton) {
-    state.notificationSubFilter = subfilterButton.dataset.notificationSubfilter;
-    if (state.notificationSubFilter === MessageCenter.pending) state.notificationHandling = "全部";
+    if (subfilterButton.dataset.notificationSubfilter) state.notificationSubFilter = subfilterButton.dataset.notificationSubfilter;
+    state.notificationTypeFilter = subfilterButton.dataset.notificationType || "全部";
     state.selectedNotification = null;
     state.notificationPage = "list";
     renderNotificationCenter();
@@ -191,7 +178,7 @@ notificationLayer.addEventListener("click", event => {
   }
 
   if (target?.closest("#markNotificationsRead")) {
-    notificationRows.forEach(item => { item.unread = false; });
+    MessageCenter.visibleRows(notificationRows, noticeChannels).forEach(item => { item.unread = false; });
     renderNotificationCenter();
   }
 });
@@ -244,39 +231,43 @@ function renderPendingTaskReminder() {
   const first = tasks[0];
   const row = first.orderRef;
   const extra = tasks.length > 1 ? `，另有 ${tasks.length - 1} 笔` : "";
-  pendingTaskReminder.innerHTML = `<div class="pending-task-card"><span class="pending-task-icon">i</span><span class="pending-task-copy"><span class="pending-task-title">HighTouch 待确认订单${tasks.length > 1 ? `（${tasks.length}）` : ""}</span><span class="pending-task-summary">${row[3]} · ${row[5]} · ${row[0]}${extra}</span></span><button class="pending-task-action" data-open-pending-order type="button">${tasks.length === 1 ? "前往处理" : "查看待确认"}</button></div>`;
+  pendingTaskReminder.innerHTML = `<div class="pending-task-card"><span class="pending-task-icon">i</span><span class="pending-task-copy"><span class="pending-task-title">HighTouch 待确认订单${tasks.length > 1 ? `（${tasks.length}）` : ""}</span><span class="pending-task-summary">${row[3]} · ${row[5]} · ${row[0]}${extra}</span></span><button class="pending-task-action" data-open-pending-order type="button">前往处理</button></div>`;
   pendingTaskReminder.querySelector("[data-open-pending-order]").addEventListener("click", () =>
-    tasks.length === 1 ? goToTraderOrder(first) : fullMessages.open("订单", MessageCenter.pending));
+    goToTraderOrder(first));
 }
 
 function currentPendingMessages() {
   return orderRows.flatMap((row, index) => {
     if (row[1] !== "待确认" || row[6] !== "HighTouch") return [];
     const message = notificationRows.find(item => item.orderRef === row);
-    const item = message || orderNotice(row, true, -index - 1);
+    const item = message || orderNotice(row, -index - 1);
     return MessageCenter.needsHandling(item) ? [item] : [];
   });
 }
 
+function notificationSelection() {
+  return MessageCenter.selection(noticeChannels, state.notificationFilter, state.notificationSubFilter, state.notificationTypeFilter);
+}
+
 function visibleNotifications() {
-  const pendingOnly = state.notificationHandling === "待处理" || state.notificationSubFilter === MessageCenter.pending;
-  return MessageCenter.list(pendingOnly ? currentPendingMessages() : notificationRows,
-    state.notificationFilter, state.notificationSubFilter, state.notificationHandling);
+  return MessageCenter.list(MessageCenter.visibleRows(notificationRows, noticeChannels),
+    notificationSelection(), state.notificationHandling);
 }
 
 function notificationMeta(item) {
   if (item.category === "订单") {
     if (item.event === "待确认") return ["下单时间", item.orderRef?.submittedAt, "订单层级", item.orderLevel, "资金账号", item.account, "标的代码", item.orderRef?.[5], "订单模式", item.mode];
     const rows = ["订单层级", item.orderLevel, "客户", item.client, "资金账号", item.account, "订单模式", item.mode, "母单号", item.parentOrder, "子单号", item.childOrder];
-    if (item.event === "拒单") rows.push("拒单环节", item.rejectStage, "拒单原因", item.rejectReason);
+    if (item.noticeKey === "order.childReject") rows.push("拒单环节", item.rejectStage);
+    if (item.rejectReason) rows.push("失败原因", item.rejectReason);
     return rows;
   }
-  if (item.category === "市场") return ["市场", item.market, "休市时间", item.closedAt, "恢复时间", item.resumeAt, "时区", item.timezone];
   return ["资金账号", item.account, "相关订单", item.order];
 }
 
 function renderNotificationCenter() {
-  const unreadCount = notificationRows.filter(item => item.unread).length;
+  const available = MessageCenter.visibleRows(notificationRows, noticeChannels);
+  const unreadCount = available.filter(item => item.unread).length;
   notificationBadge.textContent = unreadCount > 9 ? "9+" : unreadCount;
   notificationBadge.classList.toggle("show", unreadCount > 0);
   notificationBell.classList.toggle("active", state.notificationOpen);
@@ -286,36 +277,25 @@ function renderNotificationCenter() {
     return;
   }
 
-  const filters = MessageCenter.categoriesFor(noticeChannels);
-  if (!filters.includes(state.notificationFilter)) {
-    state.notificationFilter = "全部";
-    state.notificationSubFilter = "全部";
-    state.selectedNotification = null;
-    state.notificationPage = "list";
-  }
-
-
+  const filters = notificationSelection();
+  state.notificationFilter = filters.category;
+  state.notificationSubFilter = filters.group;
+  state.notificationTypeFilter = filters.type;
   const categoryCount = category => category === "全部"
-    ? notificationRows.length
-    : notificationRows.filter(item => item.category === category).length;
-  const filterMarkup = `<div class="notification-filters">${filters.map(filter => `<button class="notification-filter ${filter === state.notificationFilter ? "active" : ""}" data-notification-filter="${filter}" type="button">${filter} ${categoryCount(filter)}</button>`).join("")}</div>`;
-  const subfilterOptions = MessageCenter.filters(state.notificationFilter, true, noticeChannels);
-  if (state.notificationSubFilter !== "全部" && !subfilterOptions.some(([value]) => value === state.notificationSubFilter)) {
-    state.notificationSubFilter = "全部";
-    state.selectedNotification = null;
-    state.notificationPage = "list";
-  }
-  const visible = visibleNotifications();
-  const selected = visible.find(item => item.id === state.selectedNotification) || null;
-  const currentSubfilterLabel = subfilterOptions.find(([value]) => value === state.notificationSubFilter)?.[1] || subfilterOptions[0]?.[1] || "";
-  const subfilterMarkup = subfilterOptions.length
-    ? `<div class="notification-subfilters">${subfilterOptions.map(([value, label]) => `<button class="notification-subfilter ${value === state.notificationSubFilter ? "active" : ""}" data-notification-subfilter="${value}" aria-pressed="${value === state.notificationSubFilter}" type="button">${label}</button>`).join("")}<span class="notification-filter-current">当前筛选：${currentSubfilterLabel}</span></div>`
+    ? available.length
+    : available.filter(item => item.category === category).length;
+  const filterMarkup = `<div class="notification-filters">${filters.categories.map(category => `<button class="notification-filter ${category === filters.category ? "active" : ""}" data-notification-filter="${category}" type="button">${category} ${categoryCount(category)}</button>`).join("")}</div>`;
+  const subfilterMarkup = filters.groupOptions.length
+    ? `<div class="notification-subfilters" aria-label="栏目">${MessageCenter.filterButtons(filters.groupOptions, filters.group, "data-notification-subfilter", "notification-subfilter")}</div>`
     : "";
+  const typeMarkup = filters.typeOptions.length
+    ? `<div class="notification-subfilters notice-type-filters" aria-label="消息类型">${MessageCenter.filterButtons(filters.typeOptions, filters.type, "data-notification-type", "notification-subfilter")}</div>`
+    : "";
+  const visible = MessageCenter.list(available, filters, state.notificationHandling);
+  const selected = visible.find(item => item.id === state.selectedNotification) || null;
 
   if (state.notificationPage === "detail" && selected) {
-    const typeLabel = selected.category === "订单"
-      ? `${selected.orderLevel} · ${selected.event}`
-      : selected.category === "市场" ? `${selected.market} · ${selected.event}` : selected.event;
+    const typeLabel = selected.group;
     notificationLayer.innerHTML = `<section class="notification-popover notification-popover-detail" role="dialog" aria-label="消息详情">
       <header class="notification-head notification-detail-header"><button id="backToNotificationList" type="button">‹ 返回列表</button><h2>消息详情</h2><span class="notification-detail-date">今天 ${selected.time}</span></header>
       <div class="notification-detail-content">
@@ -333,13 +313,13 @@ function renderNotificationCenter() {
     state.notificationPage = "list";
     notificationLayer.innerHTML = `<section class="notification-popover" role="dialog" aria-label="消息通知">
       <header class="notification-head"><h2>消息通知 <span class="notification-total">${unreadCount} 条未读</span></h2><button id="markNotificationsRead" type="button">全部已读</button></header>
-      ${filterMarkup}${subfilterMarkup}${state.notificationSubFilter === MessageCenter.pending ? "" : MessageCenter.handlingButtons(state.notificationHandling)}
+      ${filterMarkup}${subfilterMarkup}${typeMarkup}${MessageCenter.handlingButtons(state.notificationHandling)}
       <div class="notification-list">${visible.length ? visible.map(item => `<button class="notification-item ${item.unread ? "unread" : ""}" data-notification-id="${item.id}" type="button">
         <span class="notification-icon ${item.level}">${item.icon}</span>
-        <span class="notification-copy"><span class="notification-title-row"><span class="notification-title">${item.title}</span><span class="notification-status">${item.category === "订单" ? `${item.orderLevel} · ${item.event}` : item.category === "市场" ? `${item.market} · ${item.event}` : item.event}</span></span><span class="notification-summary">${item.summary}</span></span>
+        <span class="notification-copy"><span class="notification-title-row"><span class="notification-title">${item.title}</span><span class="notification-status">${item.category} · ${item.group}</span></span><span class="notification-summary">${item.summary}</span></span>
         <span class="notification-time">${MessageCenter.needsHandling(item) ? '<span class="notice-state is-pending">待处理</span> ' : ""}${item.time}</span>
       </button>`).join("") : `<div class="notification-empty">当前分类暂无消息</div>`}</div>
-      <footer class="notification-footer"><button id="openAnomalyFeedback" type="button">异常反馈</button><button id="openFullNotifications" type="button">全部消息 ›</button></footer>
+      <footer class="notification-footer"><button id="openFullNotifications" type="button">全部消息 ›</button></footer>
     </section>`;
 
   }
@@ -908,11 +888,11 @@ function submitTraderOrder() {
     newOrder.submittedDate = new Date().toLocaleDateString("sv-SE");
     orderRows.unshift(newOrder);
     noticeChannels.dispatch({
-      message: highTouch ? "order.htPending" : "order.submit",
+      message: highTouch ? "order.htPending" : undefined,
       dialog: highTouch ? "HT订单确认" : undefined,
       sound: "orderSuccess",
-      addMessage: () => notificationRows.unshift(orderNotice(newOrder, highTouch)),
-      showDialog: () => NoticeChannels.showPopup("HighTouch 待确认订单", orderNotice(newOrder, true).summary),
+      addMessage: () => notificationRows.unshift(orderNotice(newOrder)),
+      showDialog: () => NoticeChannels.showPopup("HT下单待确认", orderNotice(newOrder).summary),
     });
     state.modal = null;
     state.view = "orders";
@@ -921,11 +901,11 @@ function submitTraderOrder() {
     fullMessages.refresh();
 }
 
-function orderNotice(row, pending, id = Date.now()) {
-  const title = pending ? "HighTouch 母单待确认" : "母单提交成功";
-  const summary = `资金账号 ${row[3]} 的 ${row[5]} ${row[0]}母单${pending ? "待确认" : "已提交"}。`;
-  return {id, category:"订单", orderLevel:"母单", event:pending ? "待确认" : "已提交",
-    level:"info", icon:"i", title, summary, body:summary, date:row.submittedDate, time:row.submittedAt || "--",
+function orderNotice(row, id = NoticeChannels.nextMessageId()) {
+  const title = "HT下单待确认";
+  const summary = `资金账号 ${row[3]} 的 ${row[5]} ${row[0]}母单待确认。`;
+  return {id, noticeKey:"order.htPending", category:"订单", group:"母单", orderLevel:"母单", event:"待确认",
+    level:"info", icon:"i", title, summary, body:summary, date:row.submittedDate, time:row.submittedAt || "10:31",
     unread:id >= 0, orderRef:row, account:row[3], mode:row[6]};
 }
 
@@ -937,16 +917,10 @@ function notify(message) {
   toastTimer = setTimeout(() => toast.classList.remove("show"), 2300);
 }
 
-const anomalyKey = "oms.notice.trader.anomalies";
-let storedAnomalies = [];
-try { storedAnomalies = JSON.parse(localStorage.getItem(anomalyKey)) || []; } catch {}
-const anomalyFeedback = [...storedAnomalies, ...notificationRows.filter(item => ["拒单", "撤单失败"].includes(item.event))
-  .map(item => ({...item, unread:false}))];
 const fullMessages = MessageCenter.create({
   channels:noticeChannels,
   rows:notificationRows, meta:notificationMeta, onRead:renderNotificationCenter,
-  orderAction:traderOrderAction, goToOrder:goToTraderOrder, archiveRows:() => anomalyFeedback,
-  pendingRows:currentPendingMessages,
+  orderAction:traderOrderAction, goToOrder:goToTraderOrder, exportEnabled:true,
 });
 
 window.addEventListener("notice-settings-changed", () => {
@@ -958,8 +932,4 @@ window.addEventListener("notice-settings-changed", () => {
 NoticeChannels.bindSamples(noticeChannels, notificationRows, () => {
   renderNotificationCenter();
   fullMessages.refresh();
-}, item => {
-  anomalyFeedback.unshift(item);
-  storedAnomalies.unshift(item);
-  try { localStorage.setItem(anomalyKey, JSON.stringify(storedAnomalies)); } catch {}
 });
