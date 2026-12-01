@@ -5,7 +5,9 @@ const state = {
   view: "trade",
   positionMode: "明细",
   positionMarket: "证券",
-  positionBoard: [],
+  positionBoardFilter: [],
+  positionBoardApplied: [],
+  positionConditions: {},
   direction: "buy",
   price: 10.8,
   quantity: 100,
@@ -369,8 +371,8 @@ document.querySelector("#batchOrder").addEventListener("click", () => notify("�
 function renderHoldingsPage() {
   const showBuckets = state.positionMode === "对客" && state.positionMarket === "期货";
   const columns = showBuckets ? [...holdingColumns[state.positionMode], "今仓", "昨仓", "今仓冻结", "昨仓冻结"] : holdingColumns[state.positionMode];
-  const boardFilter = state.positionMarket === "证券" ? HoldingsBoards.render(state.positionBoard) : "";
-  let rows = positionRecords.filter(row => row.marketType === state.positionMarket && (state.positionMarket !== "证券" || !state.positionBoard.length || state.positionBoard.includes(row.board))).map(row => columns.map(column => row[state.positionMode === "对客" ? "client" : state.positionMode === "对冲" ? "hedge" : "detail"][column] ?? "—"));
+  const boardFilter = state.positionMarket === "证券" ? HoldingsBoards.render(state.positionBoardFilter) : "";
+  let rows = positionRecords.filter(row => row.marketType === state.positionMarket && HoldingsBoards.matchesSecurity(row, state.positionBoardApplied, state.positionConditions)).map(row => columns.map(column => row[state.positionMode === "对客" ? "client" : state.positionMode === "对冲" ? "hedge" : "detail"][column] ?? "—"));
   if (showBuckets) rows = ["多头", "空头"].map(side => {
     const position = cfPosition(side);
     return {
@@ -404,18 +406,17 @@ function renderHoldingsPage() {
   });
   dataWorkspace.querySelectorAll("[data-position-mode]").forEach(button => button.addEventListener("click", () => { state.positionMode = button.dataset.positionMode; renderHoldingsPage(); }));
   dataWorkspace.querySelectorAll("[data-position-market]").forEach(button => button.addEventListener("click", () => { state.positionMarket = button.dataset.positionMarket; renderHoldingsPage(); }));
-  HoldingsBoards.bind(dataWorkspace, (selected, focused) => {
-    const filterValues = [...dataWorkspace.querySelectorAll(".holdings-filter-row input:not([data-board])")].map(input => input.value);
-    state.positionBoard = selected;
-    renderHoldingsPage();
-    dataWorkspace.querySelectorAll(".holdings-filter-row input:not([data-board])").forEach((input, index) => { input.value = filterValues[index] ?? ""; });
-    const menu = dataWorkspace.querySelector(".board-multi");
-    if (menu) {
-      HoldingsBoards.open(menu);
-      [...menu.querySelectorAll("[data-board]")].find(option => option.dataset.board === focused)?.focus({preventScroll: true});
+  const filters = dataWorkspace.querySelector(".holdings-filters");
+  HoldingsBoards.restoreConditions(filters, state.positionConditions);
+  HoldingsBoards.bind(dataWorkspace, selected => { state.positionBoardFilter = selected; });
+  dataWorkspace.querySelector("[data-query-holdings]").addEventListener("click", () => {
+    state.positionConditions = HoldingsBoards.readConditions(filters);
+    if (state.positionMarket === "证券") {
+      state.positionBoardApplied = [...state.positionBoardFilter];
     }
+    renderHoldingsPage();
+    notify("持仓信息查询条件已应用（原型）");
   });
-  dataWorkspace.querySelector("[data-query-holdings]").addEventListener("click", () => notify("持仓信息查询条件已应用（原型）"));
   dataWorkspace.querySelector("[data-export-holdings]").addEventListener("click", () => notify("当前持仓信息已生成演示导出"));
 }
 

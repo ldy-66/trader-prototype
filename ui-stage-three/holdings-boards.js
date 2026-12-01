@@ -62,6 +62,28 @@
     });
   }
 
+  function readConditions(root) {
+    return Object.fromEntries([...root.querySelectorAll("input[placeholder]")].map(input => [input.placeholder, input.value]));
+  }
+
+  function restoreConditions(root, conditions) {
+    root.querySelectorAll("input[placeholder]").forEach(input => {
+      input.value = conditions[input.placeholder] ?? "";
+    });
+  }
+
+  function matchesSecurity(row, selected, conditions) {
+    if (row.marketType !== "证券") return true;
+    if (selected.length && !selected.includes(row.board)) return false;
+
+    return Object.entries(conditions).every(([field, value]) => {
+      const query = value.trim().toLowerCase();
+      if (!query) return true;
+      const fields = field === "证券代码 / 合约代码" ? ["证券代码", "合约代码"] : [field];
+      return fields.some(name => String(row.detail[name] ?? "").toLowerCase().includes(query));
+    });
+  }
+
   function repositionOpenMenu() {
     const panel = document.querySelector(".board-options:popover-open");
     if (panel) position(panel.closest(".board-multi"), panel);
@@ -69,5 +91,5 @@
 
   window.addEventListener("resize", repositionOpenMenu);
   window.addEventListener("scroll", repositionOpenMenu, true);
-  window.HoldingsBoards = {render, bind, open};
+  window.HoldingsBoards = {render, bind, open, readConditions, restoreConditions, matchesSecurity};
 })();

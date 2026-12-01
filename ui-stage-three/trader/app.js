@@ -101,6 +101,7 @@ let state = {
   positionMarket: "证券",
   positionBoardFilter: [],
   positionBoardApplied: [],
+  positionConditions: {},
   dataRange: "今天",
   riskCategory: "全部规则",
   riskTab: "风控设置",
@@ -567,7 +568,7 @@ function positionDetailPage() {
   const selectedColumns = showBuckets ? [...baseColumns, "今仓", "昨仓", "今仓冻结", "昨仓冻结"] : baseColumns;
   const modeKey = state.positionMode === "对客" ? "client" : state.positionMode === "对冲" ? "hedge" : "detail";
   const boardFilter = state.positionMarket === "证券" ? HoldingsBoards.render(state.positionBoardFilter) : "";
-  let selectedRows = positionRows.filter(row => row.marketType === state.positionMarket && (state.positionMarket !== "证券" || !state.positionBoardApplied.length || state.positionBoardApplied.includes(row.board))).map(row => selectedColumns.map(column => row[modeKey][column] ?? "—"));
+  let selectedRows = positionRows.filter(row => row.marketType === state.positionMarket && HoldingsBoards.matchesSecurity(row, state.positionBoardApplied, state.positionConditions)).map(row => selectedColumns.map(column => row[modeKey][column] ?? "—"));
   if (showBuckets) selectedRows = ["多头", "空头"].map(side => {
     const position = state.positionMode === "对冲" ? futureHedge(side) : futurePosition(side);
     return {
@@ -822,7 +823,11 @@ function bindInteractions() {
   document.querySelectorAll("[data-data-party]").forEach(btn => btn.addEventListener("click", () => { state.dataParty=btn.dataset.dataParty; render(); }));
   document.querySelectorAll("[data-position-mode]").forEach(btn => btn.addEventListener("click", () => { state.positionMode=btn.dataset.positionMode; render(); }));
   document.querySelectorAll("[data-position-market]").forEach(btn => btn.addEventListener("click", () => { state.positionMarket=btn.dataset.positionMarket; render(); }));
-  HoldingsBoards.bind(document, selected => { state.positionBoardFilter = selected; });
+  const positionFilters = document.querySelector(".position-filters");
+  if (positionFilters) {
+    HoldingsBoards.restoreConditions(positionFilters, state.positionConditions);
+    HoldingsBoards.bind(positionFilters, selected => { state.positionBoardFilter = selected; });
+  }
   document.querySelectorAll("[data-date-range]").forEach(btn => btn.addEventListener("click", () => { state.dataRange=btn.dataset.dateRange; render(); }));
   document.querySelectorAll("[data-execution-mode]").forEach(btn => btn.addEventListener("click", () => { state.executionMode=btn.dataset.executionMode; render(); }));
   document.querySelectorAll("[data-execution-dimension]").forEach(btn => btn.addEventListener("click", () => { const name=btn.dataset.executionDimension; state.executionCustomDimensions=state.executionCustomDimensions.includes(name)?state.executionCustomDimensions.filter(item=>item!==name):[...state.executionCustomDimensions,name]; render(); }));
@@ -832,11 +837,14 @@ function bindInteractions() {
       state.appliedExecutionCustomDimensions=[...state.executionCustomDimensions];
       render();
     }
-    if (state.dataTab === "持仓信息") {
-      const filterValues = [...document.querySelectorAll(".position-filters input:not([data-board])")].map(input => input.value);
-      state.positionBoardApplied = [...state.positionBoardFilter];
+    if (positionFilters?.contains(btn)) {
+      state.positionConditions = HoldingsBoards.readConditions(positionFilters);
+      if (state.positionMarket === "证券") {
+        state.positionBoardApplied = [...state.positionBoardFilter];
+      }
       render();
-      document.querySelectorAll(".position-filters input:not([data-board])").forEach((input, index) => { input.value = filterValues[index] ?? ""; });
+      notify("持仓信息查询条件已应用（原型）");
+      return;
     }
     notify(`4{state.dataTab}查询条件已应用（原型）`);
   }));
