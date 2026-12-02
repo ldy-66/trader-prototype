@@ -319,7 +319,7 @@ function renderNotificationCenter() {
       <div class="notification-list">${visible.length ? visible.map(item => `<button class="notification-item ${item.unread ? "unread" : ""}" data-notification-id="${item.id}" type="button">
         <span class="notification-icon ${item.level}">${item.icon}</span>
         <span class="notification-copy"><span class="notification-title-row"><span class="notification-title">${item.title}</span><span class="notification-status">${item.category} · ${item.group}</span></span><span class="notification-summary">${item.summary}</span></span>
-        <span class="notification-time">${MessageCenter.needsHandling(item) ? '<span class="notice-state is-pending">待处理</span> ' : ""}${item.time}</span>
+        <span class="notification-time">${MessageCenter.isPending(item) ? '<span class="notice-state is-pending">待处理</span> ' : ""}${item.time}</span>
       </button>`).join("") : `<div class="notification-empty">当前分类暂无消息</div>`}</div>
       <footer class="notification-footer"><button id="openFullNotifications" type="button">全部消息 ›</button></footer>
     </section>`;
