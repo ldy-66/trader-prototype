@@ -947,9 +947,7 @@ function submitTraderOrder() {
       dialog: highTouch ? "HT订单确认" : undefined,
       sound: "orderSuccess",
       addMessage: () => notificationRows.unshift(notice),
-      showDialog: () => NoticeChannels.showPopup(notice.title, notice.summary, {
-        href:"#trader-order-list", label:"前往处理", onClick:() => openHighTouchPendingOrders(notice),
-      }),
+      showDialog: () => NoticeChannels.showPopup(notice, {action: pendingPopupAction(notice)}),
     });
     state.modal = null;
     state.view = "orders";
@@ -986,7 +984,12 @@ window.addEventListener("notice-settings-changed", () => {
   renderNotificationCenter();
   fullMessages.refresh();
 });
+function pendingPopupAction(item) {
+  if (!MessageCenter.needsHandling(item) || !orderRows.includes(item.orderRef)) return null;
+  return {href:"#trader-order-list", label:"前往处理", onClick:() => openHighTouchPendingOrders(item)};
+}
+
 NoticeChannels.bindSamples(noticeChannels, notificationRows, () => {
   renderNotificationCenter();
   fullMessages.refresh();
-});
+}, pendingPopupAction);
