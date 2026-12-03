@@ -947,7 +947,7 @@ function submitTraderOrder() {
       dialog: highTouch ? "HT订单确认" : undefined,
       sound: "orderSuccess",
       addMessage: () => notificationRows.unshift(notice),
-      showDialog: () => NoticeChannels.showPopup(notice, {action: pendingPopupAction(notice)}),
+      showDialog: () => NoticeChannels.showPopup(notice, {level:"Info", action: pendingPopupAction(notice)}),
     });
     state.modal = null;
     state.view = "orders";
