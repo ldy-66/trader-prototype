@@ -262,3 +262,5 @@
 .future-position-today, .future-position-yesterday { text-align: right; }
 .future-ticket .ticket-preset { margin-left:90px; }
 .future-ticket .future-reset + .future-reset { margin-left:0; }
+
+.future-offsets.count-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }

@@ -36,7 +36,7 @@ const futureCombinations = [{ name: "连豆跨期组合01", direction: "买入",
 const futureMoney = value => Number(value).toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const futureEscape = value => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 const currentFuture = () => futuresContracts[futures.contract];
-const futureAutoOffsetLabel = contract => contract.split && futures.mode !== "HighTouch" ? `自动（优先平${traderFuturesSettings.priority === "yesterday" ? "昨" : "今"}）` : "自动";
+const futureAutoOffsetLabel = contract => contract.split ? `自动（优先平${traderFuturesSettings.priority === "yesterday" ? "昨" : "今"}）` : "自动";
 const futureOffsetLabel = (offset, contract = currentFuture()) => offset === "auto" ? futureAutoOffsetLabel(contract) : ({ open: "开仓", close: contract.split ? "平昨" : "平仓", today: "平今" }[offset]);
 // Demo account mapping. The production ticket will read the existing account permission.
 const futureIsTwoSide = () => futures.account === "交易账户02";
@@ -107,8 +107,11 @@ function futureAvailable() {
   const hedge = futureHedge(futureClosingSide());
   const effective = { ...input, availableToday: Math.min(input.availableToday, hedge.availableToday),
     availableYesterday: Math.min(input.availableYesterday, hedge.availableYesterday) };
-  if (!input.split && input.offset === "close") {
-    return Math.min(input.availableToday + input.availableYesterday, hedge.availableToday + hedge.availableYesterday);
+  if (!input.split && input.offset !== "open" && !futureIsTwoSide()) {
+    const clientAvailable = input.availableToday + input.availableYesterday;
+    const hedgeAvailable = hedge.availableToday + hedge.availableYesterday;
+    if (clientAvailable > hedgeAvailable) return hedgeAvailable;
+    return clientAvailable + (input.offset === "auto" ? input.openLimit : 0);
   }
   return FuturesOrderPlan.available(effective);
 }
@@ -171,10 +174,10 @@ function futureOrderForm() {
   const label = `${isBuy ? "买入" : "卖出"}${futureIsTwoSide() ? "" : futureOffsetLabel(futures.offset, contract)}`;
   const offsets = contract.split
     ? [{value:"auto",label:futureAutoOffsetLabel(contract)}, {value:"open",label:"开仓"}, {value:"today",label:"平今"}, {value:"close",label:"平昨"}]
-    : [{value:"open",label:"开仓"}, {value:"close",label:"平仓"}];
+    : [{value:"auto",label:"自动"}, {value:"open",label:"开仓"}, {value:"close",label:"平仓"}];
   const positionBreakdown = contract.split
     ? `<span class="future-position-today">可平今 <b>${Math.min(p.availableToday, hedge.availableToday)}</b></span><span class="future-position-yesterday">可平昨 <b>${Math.min(p.availableYesterday, hedge.availableYesterday)}</b></span>`
-    : `<span class="future-position-today">今仓可用 <b>${p.availableToday}</b></span><span class="future-position-yesterday">昨仓可用 <b>${p.availableYesterday}</b></span>`;
+    : `<span>可平 <b>${Math.min(p.availableToday + p.availableYesterday, hedge.availableToday + hedge.availableYesterday)}</b></span>`;
   return `<section class="panel future-ticket local-ticket">
     <div class="future-ticket-header">交易下单</div>
     ${futureTypeTabs()}
@@ -241,7 +244,7 @@ function futureModal() {
   } else {
     const c = currentFuture();
     title = "期货订单确认";
-    body = `<dl class="future-confirm-info"><dt>交易账户</dt><dd>${futures.account}</dd><dt>交易日</dt><dd>2026-11-05</dd><dt>合约代码</dt><dd>${c.code} ${c.name}</dd><dt>对冲渠道</dt><dd>${futures.channel}</dd><dt>买卖方向</dt><dd>${futures.direction === "buy" ? "买入" : "卖出"}</dd>${futureIsTwoSide() ? "" : `<dt>开平标识</dt><dd>${futureRequestedOffsetLabel(c)}</dd>`}<dt>委托价格</dt><dd>${futureMoney(futures.price)}</dd><dt>委托数量</dt><dd>${futures.qty} 手</dd><dt>订单模式</dt><dd>${futures.mode}</dd></dl>${futures.mode === "HighTouch" ? "" : `<table class="data-table future-plan"><thead><tr><th>买卖方向</th><th>报送开平</th><th>数量（手）</th></tr></thead><tbody>${futurePlan().map(row => `<tr><td>${row.direction}</td><td>${row.offset === "平仓" && c.split ? "平昨" : row.offset}</td><td>${row.qty}</td></tr>`).join("")}</tbody></table>`}`;
+    body = `<dl class="future-confirm-info"><dt>交易账户</dt><dd>${futures.account}</dd><dt>交易日</dt><dd>2026-11-05</dd><dt>合约代码</dt><dd>${c.code} ${c.name}</dd><dt>对冲渠道</dt><dd>${futures.channel}</dd><dt>买卖方向</dt><dd>${futures.direction === "buy" ? "买入" : "卖出"}</dd>${futureIsTwoSide() ? "" : `<dt>开平标识</dt><dd>${futureRequestedOffsetLabel(c)}</dd>`}<dt>委托价格</dt><dd>${futureMoney(futures.price)}</dd><dt>委托数量</dt><dd>${futures.qty} 手</dd><dt>订单模式</dt><dd>${futures.mode}</dd></dl>${futures.mode === "HighTouch" && futureIsTwoSide() ? "" : `<table class="data-table future-plan"><thead><tr><th>买卖方向</th><th>报送开平</th><th>数量（手）</th></tr></thead><tbody>${futurePlan().map(row => `<tr><td>${row.direction}</td><td>${row.offset === "平仓" && c.split ? "平昨" : row.offset}</td><td>${row.qty}</td></tr>`).join("")}</tbody></table>`}`;
     footer = '<button class="btn ghost" data-future-close-modal>返回修改</button><button class="btn primary" data-future-confirm>确认提交</button>';
   }
   return `<div class="modal-mask future-modal" role="dialog" aria-modal="true" aria-labelledby="futureModalTitle"><section class="dialog"><header><h3 id="futureModalTitle">${title}</h3><button class="modal-close" data-future-close-modal aria-label="关闭">×</button></header><div class="dialog-body">${body}</div><footer>${footer}</footer></section></div>`;
@@ -254,19 +257,27 @@ function futureValidate() {
   if (!Number.isFinite(futures.price) || futures.price <= 0) return "请输入有效的委托价格。";
   if (Math.abs(futures.price / c.tick - Math.round(futures.price / c.tick)) > 1e-6) return `委托价格须为最小变动价位 ${c.tick} 的整数倍。`;
   const order = futureOrderInputs();
-  if (futures.mode === "HighTouch" && order.offset === "auto") return "";
+  if (futures.mode === "HighTouch" && futureIsTwoSide()) return "";
   return FuturesExecution.rejection(FuturesOrderPlan.plan(order), order, futureHedge(futureClosingSide()), c.split, order.openLimit);
 }
 
 function futureSubmit() {
   futures.error = futureValidate();
   futures.modal = futures.error ? null : "confirm";
+  futures.confirmedPlan = futures.error ? null : JSON.stringify(futurePlan());
   render();
 }
 
 function futureConfirm() {
   futures.error = futureValidate();
   if (futures.error) { futures.modal = null; render(); return; }
+  const latestPlan = JSON.stringify(futurePlan());
+  if (!futureIsTwoSide() && latestPlan !== futures.confirmedPlan) {
+    futures.confirmedPlan = latestPlan;
+    render();
+    notify("拆分结果已变化，请重新确认");
+    return;
+  }
   const contract = currentFuture();
   const order = futureOrderInputs();
   const requested = futureRequestedOffsetLabel(contract);
@@ -274,7 +285,11 @@ function futureConfirm() {
     frame: futures.frame, channel: futures.channel, code: contract.code, direction: futures.direction,
     qty: futures.qty, price: futures.price, requested, offset: order.offset, time: "14:59:59", day: "2026-11-05" };
   if (futures.mode === "HighTouch") {
-    futures.selectedOrder = FuturesExecution.create({ ...context, origin: "trader" }).id;
+    const rows = futureIsTwoSide() ? [{ offset: order.offset, qty: order.qty }] : FuturesOrderPlan.plan(order);
+    const parents = FuturesExecution.createParents(rows.map(row => ({
+      ...context, ...row, requested: futureOffsetLabel(row.offset, contract), origin: "trader",
+    })));
+    futures.selectedOrder = parents[0].id;
   } else {
     const executions = FuturesExecution.record(FuturesOrderPlan.plan(order), order,
       futureHedge(futureClosingSide()), contract.split, undefined, { ...context, origin: "trader" });
@@ -424,7 +439,7 @@ function bindFuturesInteractions() {
     if (key === "account") futures.offset = "open";
     if (key === "contract") {
       futures.price = currentFuture().price;
-      if (!currentFuture().split && ["today", "auto"].includes(futures.offset)) futures.offset = "close";
+      if (!currentFuture().split && futures.offset === "today") futures.offset = "close";
     }
     futures.error = "";
     render();
