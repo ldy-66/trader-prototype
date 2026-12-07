@@ -106,12 +106,10 @@ let state = {
 
 const mainNav = document.querySelector("#mainNav");
 const workspace = document.querySelector("#workspace");
-const toast = document.querySelector("#toast");
 const noticeChannels = NoticeChannels.connect("Trader", workspace);
 const notificationBell = document.querySelector("#notificationBell");
 const notificationBadge = document.querySelector("#notificationBadge");
 const notificationLayer = document.querySelector("#notificationLayer");
-const pendingTaskReminder = document.querySelector("#pendingTaskReminder");
 
 mainNav.innerHTML = navItems.map(([id, label, icon]) => `
   <button class="nav-item" data-view="${id}" type="button" title="${label}">
@@ -216,35 +214,7 @@ function render() {
   workspace.innerHTML = views[state.view]() + modalView();
   bindInteractions();
   bindFuturesInteractions();
-  renderPendingTaskReminder();
   renderNotificationCenter();
-}
-
-function renderPendingTaskReminder() {
-  const tasks = currentPendingMessages();
-  document.querySelector(".app-shell").classList.toggle("has-pending-reminder", tasks.length > 0);
-  pendingTaskReminder.classList.toggle("show", tasks.length > 0);
-  if (!tasks.length) {
-    pendingTaskReminder.innerHTML = "";
-    return;
-  }
-  const first = tasks[0];
-  const row = first.orderRef;
-  const extra = tasks.length > 1 ? `，另有 ${tasks.length - 1} 笔` : "";
-  pendingTaskReminder.innerHTML = `<div class="pending-task-card"><span class="pending-task-icon">i</span><span class="pending-task-copy"><span class="pending-task-title">HighTouch 待确认订单${tasks.length > 1 ? `（${tasks.length}）` : ""}</span><span class="pending-task-summary">${row[3]} · ${row[5]} · ${row[0]}${extra}</span></span><a class="pending-task-action" href="#trader-order-list" data-open-pending-order>前往处理</a></div>`;
-  pendingTaskReminder.querySelector("[data-open-pending-order]").addEventListener("click", event => {
-    event.preventDefault();
-    openHighTouchPendingOrders(first);
-  });
-}
-
-function currentPendingMessages() {
-  return orderRows.flatMap((row, index) => {
-    if (row[1] !== "待确认" || row[6] !== "HighTouch") return [];
-    const message = notificationRows.find(item => item.orderRef === row);
-    const item = message || orderNotice(row, -index - 1);
-    return MessageCenter.needsHandling(item) ? [item] : [];
-  });
 }
 
 function notificationSelection() {
@@ -964,12 +934,8 @@ function orderNotice(row, id = NoticeChannels.nextMessageId()) {
     unread:id >= 0, orderRef:row, account:row[3], mode:row[6]};
 }
 
-let toastTimer;
 function notify(message) {
-  toast.textContent = message;
-  toast.classList.add("show");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove("show"), 2300);
+  NoticeChannels.showLocalPopup({title:"操作提示", summary:message}, 2300);
 }
 
 const fullMessages = MessageCenter.create({

@@ -6,7 +6,7 @@
     <meta name="description" content="Trader 端桌面交易工作台高保真原型" />
     <title>Trader Workspace Prototype</title>
     <link rel="stylesheet" href="message-center.css">
-    <link rel="stylesheet" href="styles.css?v=notice-dock" />
+    <link rel="stylesheet" href="styles.css?v=notice-top" />
   <link rel="stylesheet" href="ticket-settings.css">
   <link rel="stylesheet" href="futures.css">
 </head>
@@ -47,16 +47,14 @@
       </aside>
 
       <main id="workspace" class="workspace" tabindex="-1"></main>
-      <div class="notice-corner">
-        <aside id="pendingTaskReminder" class="pending-task-reminder" aria-live="polite"></aside>
-      </div>
-      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+      <div class="notice-corner"></div>
+
     </div>
-    <script src="notification-channels.js?v=7"></script>
+    <script src="notification-channels.js?v=8"></script>
     <script src="message-center.js?v=3"></script>
     <script src="ticket-settings.js"></script>
     <script src="algorithm-order.js"></script>
-    <script src="app.js?v=5"></script>
+    <script src="app.js?v=notice-top"></script>
     <script src="futures-order-plan.js"></script>
     <script src="futures.js"></script>
   </body>
